@@ -1122,21 +1122,19 @@
     { network:'classical', name:'Radio Swiss Classic', genre:'Classical (Switzerland)', url:'https://stream.srg-ssr.ch/m/rsc_de/mp3_128' },
     { network:'classical', name:'WCPE The Classical Station', genre:'Classical (North Carolina)', url:'https://playerservices.streamtheworld.com/api/livestream-redirect/WCPE_FMAAC128.aac' },
     { network:'classical', name:'WQXR Q2', genre:'Contemporary classical · piano', url:'https://q2stream.wqxr.org/q2.aac' },
-    // Light, melodic classical — from the radio-browser.info directory (HTTPS, its own checks passed).
-    // Not test-played from the sandbox, so if one is dead, remove it.
-    { network:'classical', name:'Classic FM Calm', genre:'Calm classical (UK)', url:'https://media-ice.musicradio.com/ClassicFMCalmMP3', kbps:128 },
-    { network:'classical', name:'Klassik Radio', genre:'Melodic classical favourites (Germany)', url:'https://live.streams.klassikradio.de/klassikradio-deutschland/stream/mp3' },
+    // Melodic classical — from the radio-browser.info directory (HTTPS, its own checks passed).
+    // Not test-played from the sandbox, so if one is dead or has ads, remove it. Commercial UK/German
+    // stations (Classic FM Calm, Klassik Radio) were dropped: they run ad breaks.
     { network:'classical', name:'Classical King FM Evergreen', genre:'Classical favourites (San Francisco)', url:'https://classicalking.streamguys1.com/evergreen-aac-128k', kbps:128 },
     // Known history of extended outages (documented in 15+ years of listener comments) —
     // if this one goes dead, that's likely why, not a URL error.
     { network:'classical', name:'Chinese Music World', genre:'Chinese classical · erhu, guzheng, pipa', url:'https://radio.chinesemusicworld.com/chinesemusic.mp3' },
     { network:'classical', name:'RTHK Radio 4', genre:'Classical · Chinese orchestral (Hong Kong)', url:'https://rthkradio4-live.akamaized.net/hls/live/2040080/radio4/index_64_a.m3u8', kbps:64 },
 
-    // More Chinese radio — Taipei/Beijing/Harbin classical and Jujube's Chinese golden oldies, from
-    // the radio-browser.info directory (HTTPS, its own checks passed). Mainland and zeno.fm streams
-    // can be geo-limited or flaky and none were test-played from the sandbox; remove any that are dead.
-    { network:'classical', name:'Taipei Classical Radio', genre:'Classical (Taiwan)', url:'https://stream.zeno.fm/w66d3dp6ynhvv', kbps:128 },
-    { network:'classical', name:'Beijing Classical Music Radio', genre:'Classical (Beijing)', url:'https://stream.zeno.fm/qa9punk6ynhvv', kbps:128 },
+    // More Chinese radio — Harbin classical and Jujube's Chinese golden oldies, from the
+    // radio-browser.info directory (HTTPS, its own checks passed). Not test-played from the sandbox;
+    // remove any that are dead or carry ads. NO zeno.fm streams: its free tier inserts ads (Taipei
+    // and Beijing classical were removed for that reason).
     { network:'classical', name:'Harbin Classical Music', genre:'Classical (Heart FM 102.6, Harbin)', url:'https://stream.hrbtv.net/gdpl/playlist.m3u8', kbps:48 },
     { network:'classical', name:'Jujube Chinese Classics', genre:'Golden-oldie Mandopop · Cantopop', url:'https://jujuberadio.com/chinese', kbps:192 },
 
