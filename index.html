@@ -952,6 +952,7 @@
     { id: 'classical', label: 'Classical', place: 'Various' },
     { id: 'meditate', label: 'Meditate', place: 'Tara Brach' },
     { id: 'slaa', label: 'SLAA Talks', place: 'Puget Sound' },
+    { id: 'ragir', label: 'Judith Ragir', place: '12 Steps & Buddhism' },
     { id: 'yoga', label: 'Yoga', place: 'Various' },
   ];
 
@@ -990,7 +991,7 @@
   // measured — the estimate is a guide for data-plan awareness, not a guarantee.
   const NETWORK_DEFAULT_KBPS = {
     fip: 128, rp: 192, soma: 128, nts: 128, club: 128, deep: 192, throwback: 128, trance: 96, piano: 128,
-    cbc: 128, bbc: 96, classical: 128, yoga: 128, meditate: 96, slaa: 96,
+    cbc: 128, bbc: 96, classical: 128, yoga: 128, meditate: 96, slaa: 96, ragir: 32,
   };
 
   const stations = [
@@ -1131,6 +1132,14 @@
     { network:'classical', name:'Chinese Music World', genre:'Chinese classical · erhu, guzheng, pipa', url:'https://radio.chinesemusicworld.com/chinesemusic.mp3' },
     { network:'classical', name:'RTHK Radio 4', genre:'Classical · Chinese orchestral (Hong Kong)', url:'https://rthkradio4-live.akamaized.net/hls/live/2040080/radio4/index_64_a.m3u8', kbps:64 },
 
+    // More Chinese radio — Taipei/Beijing/Harbin classical and Jujube's Chinese golden oldies, from
+    // the radio-browser.info directory (HTTPS, its own checks passed). Mainland and zeno.fm streams
+    // can be geo-limited or flaky and none were test-played from the sandbox; remove any that are dead.
+    { network:'classical', name:'Taipei Classical Radio', genre:'Classical (Taiwan)', url:'https://stream.zeno.fm/w66d3dp6ynhvv', kbps:128 },
+    { network:'classical', name:'Beijing Classical Music Radio', genre:'Classical (Beijing)', url:'https://stream.zeno.fm/qa9punk6ynhvv', kbps:128 },
+    { network:'classical', name:'Harbin Classical Music', genre:'Classical (Heart FM 102.6, Harbin)', url:'https://stream.hrbtv.net/gdpl/playlist.m3u8', kbps:48 },
+    { network:'classical', name:'Jujube Chinese Classics', genre:'Golden-oldie Mandopop · Cantopop', url:'https://jujuberadio.com/chinese', kbps:192 },
+
     // Yoga / meditation — continuous soundscapes rather than track-based playlists
     { network:'yoga', name:'Moss Garden', genre:'Ambient · field recordings', url:'https://radio.moss.garden/listen/moss_garden/radio.mp3' },
     { network:'yoga', name:'Ambinature Radio', genre:'Pure nature sounds', url:'https://nature-rex.radioca.st/stream' },
@@ -1171,6 +1180,31 @@
     { network:'slaa', name:'Bevan-Lee: Healthy Sexuality Pt 2', genre:'2013 retreat',             url:'https://archive.org/download/2013-healing-hearts-retreat-donna-bevan-lee-ph-d-msw-healthy-sexuality-part-2/2013 Healing Hearts Retreat Donna Bevan-Lee, PhD, MSW Healthy Sexuality Part 2.mp3' },
     { network:'slaa', name:'Judith Ragir: Steps 6 & 7',      genre:'12 Steps & Buddhism retreat (2016)', url:'https://archive.org/download/JR1220160723RTRGTWZStep6And7Judith/JR12-2016-07-23-RTR-GTWZ-step-6-and-7-judith.mp3' },
     { network:'slaa', name:'Bart R: Steps 5, 6 & 7',         genre:'Step series talk',            url:'https://archive.org/download/BartRSteps567/Bart R steps 5,6,7.mp3' },
+
+    // Judith Ragir — 12 Steps and Buddhism talks on Steps 1-7 (Clouds in Water Zen Center series
+    // and retreats, 2004-2007), re-hosted on archive.org like the SLAA talks. Finite recordings;
+    // names, durations and file names read from archive.org's own metadata. Her Steps 6 & 7
+    // retreat talk (2016) is in the SLAA Talks tab. Talks are low-bitrate speech (16-32 kbps).
+    { network:'ragir', name:'Step 1: The Illusion of Control', genre:'2004 \u00b7 53 min \u00b7 talk', url:'https://archive.org/download/JR12-2004-05-13-SER2-step-1-illusion-of-control-judith/JR12-2004-05-13-SER2-step-1-illusion-of-control-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Step 1: Big Mind, Small Mind', genre:'2005 \u00b7 45 min \u00b7 talk', url:'https://archive.org/download/JR12-2005-03-03-SER4-step-1-big-mind-small-mind-judith/JR12-2005-03-03-SER4-step-1-big-mind-small-mind-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Step 1', genre:'2007 \u00b7 21 min \u00b7 talk', url:'https://archive.org/download/JR12-2007-05-17-RTR-JRKG-12-step-one-judith-and-kevin/JR12-2007-05-17-RTR-JRKG-12-step-one-judith-and-kevin.mp3', kbps:16 },
+    { network:'ragir', name:'Steps 2 and 3: Faith', genre:'2004 \u00b7 67 min \u00b7 talk', url:'https://archive.org/download/JR12-2004-02-05-SER1-step-2-3-faith-judith/JR12-2004-02-05-SER1-step-2-3-faith-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Step 2: Reliance, not Defiance', genre:'2005 \u00b7 48 min \u00b7 talk', url:'https://archive.org/download/JR12-2005-03-24-SER4-step-2-reliance-not-defiance-judith/JR12-2005-03-24-SER4-step-2-reliance-not-defiance-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Step 3: Prayer', genre:'2004 \u00b7 57 min \u00b7 talk', url:'https://archive.org/download/JR12-2004-02-12-SER1-third-step-prayer-judith/JR12-2004-02-12-SER1-third-step-prayer-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Step 3: A Hole in the Donut - Letting Go', genre:'2005 \u00b7 47 min \u00b7 talk', url:'https://archive.org/download/JR12-2005-04-14-SER4-step-3-a-hole-in-the-donut-letting-go-judith/JR12-2005-04-14-SER4-step-3-a-hole-in-the-donut-letting-go-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Step 4: Anger, Part 1', genre:'2004 \u00b7 81 min \u00b7 talk', url:'https://archive.org/download/JR12-2004-06-17-SER2-step-4-anger-part-1-judith/JR12-2004-06-17-SER2-step-4-anger-part-1-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Step 4: Anger, Part 2', genre:'2004 \u00b7 77 min \u00b7 talk', url:'https://archive.org/download/JR12-2004-06-24-SER2-step-4-anger-part-2-judith/JR12-2004-06-24-SER2-step-4-anger-part-2-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Step 4: Fear', genre:'2004 \u00b7 76 min \u00b7 talk', url:'https://archive.org/download/JR12-2004-07-01-SER2-step-4-fear-judith/JR12-2004-07-01-SER2-step-4-fear-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Step 4: Sex', genre:'2005 \u00b7 56 min \u00b7 talk', url:'https://archive.org/download/JR12-2005-06-02-SER4-step-4-sex-judith/JR12-2005-06-02-SER4-step-4-sex-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Step 4: Money', genre:'2005 \u00b7 50 min \u00b7 talk', url:'https://archive.org/download/JR12-2005-06-30-SER4-step-4-money-judith/JR12-2005-06-30-SER4-step-4-money-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Steps 4 to 7: Dismantling Patterns', genre:'2005 \u00b7 47 min \u00b7 talk', url:'https://archive.org/download/JR12-2005-09-08-SER4-steps-4-to-7-dismantling-patterns-judith/JR12-2005-09-08-SER4-steps-4-to-7-dismantling-patterns-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Step 5: Confession', genre:'2004 \u00b7 68 min \u00b7 talk', url:'https://archive.org/download/JR12-2004-07-22-SER2-step-5-confession-judith/JR12-2004-07-22-SER2-step-5-confession-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Step 5: Reliance, Regret, Change', genre:'2005 \u00b7 49 min \u00b7 talk', url:'https://archive.org/download/JR12-2005-05-12-SER4-step-5-reliance-regret-change-judith/JR12-2005-05-12-SER4-step-5-reliance-regret-change-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Step 5: Regret and Community', genre:'2005 \u00b7 47 min \u00b7 talk', url:'https://archive.org/download/JR12-2005-07-07-SER4-step-5-regret-and-community-judith/JR12-2005-07-07-SER4-step-5-regret-and-community-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Step 6: Dismantling Patterns', genre:'2004 \u00b7 51 min \u00b7 talk', url:'https://archive.org/download/JR12-2004-07-29-SER2-step-6-dismantling-patterns-judith/JR12-2004-07-29-SER2-step-6-dismantling-patterns-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Steps 6 and 7: Willingness and Grace', genre:'2004 \u00b7 51 min \u00b7 talk', url:'https://archive.org/download/JR12-2004-08-26-SER2-steps-6-and-7-willingness-and-grace-judith/JR12-2004-08-26-SER2-steps-6-and-7-willingness-and-grace-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Steps 6 and 7: Grace', genre:'2005 \u00b7 51 min \u00b7 talk', url:'https://archive.org/download/JR12-2005-07-14-SER4-steps-6-and-7-grace-judith/JR12-2005-07-14-SER4-steps-6-and-7-grace-judith.mp3', kbps:32 },
+    { network:'ragir', name:'Steps 7 and 8: Forgiveness, Part 1', genre:'2004 \u00b7 73 min \u00b7 talk', url:'https://archive.org/download/JR12-2004-09-02-SER2-steps-7-and-8-forgiveness-part-1-judith/JR12-2004-09-02-SER2-steps-7-and-8-forgiveness-part-1-judith.mp3', kbps:32 },
   ];
 
   const PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
