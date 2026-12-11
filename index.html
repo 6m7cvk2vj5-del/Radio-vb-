@@ -392,6 +392,31 @@
   }
   .pillBtn:active{ background: var(--amber); color: var(--bg); }
   .pillBtn.quiet{ border-color: var(--hairline); color: var(--text-dim); }
+  /* Station feedback: hide a station or leave notes about how it works */
+  .feedbackLaunch{ margin: 12px auto 0; display: block; }
+  .feedbackLaunch:disabled{ opacity: 0.4; cursor: default; }
+  .fbChips{ display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
+  .fbChip{
+    appearance: none; background: none; cursor: pointer;
+    border: 1px solid var(--hairline); border-radius: 999px; padding: 6px 11px;
+    font-family: 'IBM Plex Mono', monospace; font-size: calc(11px * var(--font-scale));
+    letter-spacing: 0.03em; color: var(--text-dim);
+  }
+  .fbChip.on{ border-color: var(--amber); color: var(--amber); }
+  .fbNote{
+    display: block; width: 100%; min-height: 84px; box-sizing: border-box; padding: 9px 10px;
+    background: var(--bg); border: 1px solid var(--hairline); border-radius: 9px;
+    color: var(--text); font-family: inherit; font-size: 16px; resize: vertical;
+  }
+  .fbName{ margin: 0; font-size: calc(17px * var(--font-scale)); color: var(--text); }
+  .fbItem{ border-bottom: 1px solid var(--hairline); padding: 11px 0; }
+  .fbItem .likeTitle{ white-space: normal; }
+  .fbBadge{ color: var(--amber); font-family: 'IBM Plex Mono', monospace; font-size: calc(10px * var(--font-scale)); letter-spacing: 0.06em; text-transform: uppercase; }
+  .fbText{ margin: 4px 0 0; font-size: calc(13px * var(--font-scale)); color: var(--text-dim); white-space: pre-wrap; word-break: break-word; }
+  .fbExport{ display: block; width: 100%; min-height: 120px; box-sizing: border-box; margin-top: 10px; background: var(--bg); color: var(--text); border: 1px solid var(--hairline); border-radius: 9px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 8px; }
+  .fbExport[hidden], #fbEdit[hidden], #fbListView[hidden]{ display: none; }
+  #fbEdit .syncBtns + .settingsNote, #fbListView .syncBtns ~ .settingsNote{ margin-top: 14px; }
+  .fbName{ margin-bottom: 2px; }
   .syncCode{
     margin: 8px 0 6px !important;
     font-family: 'IBM Plex Mono', monospace;
@@ -745,6 +770,9 @@
       <span class="brand">DIAL</span>
       <div class="headerRight">
         <span class="live-indicator" id="liveIndicator"><span class="dot"></span>LIVE</span>
+        <button class="gearBtn" id="feedbackListBtn" aria-label="Station feedback and hidden stations">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+        </button>
         <button class="gearBtn" id="historyBtn" aria-label="Recently played">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
         </button>
@@ -800,6 +828,38 @@
           <p class="dataUsage" id="dataUsage"><span id="dataUsageText"></span><button class="resetUsage" id="resetUsageBtn" type="button">reset</button></p>
         </div>
         <p class="settingsNote">An estimate from stream bitrate × listening time, not a measured figure.</p>
+      </div>
+    </div>
+
+    <div class="settingsOverlay" id="feedbackOverlay">
+      <div class="settingsPanel likesPanel">
+        <div class="settingsHeader">
+          <span id="fbTitle">Station feedback</span>
+          <button class="settingsClose" id="feedbackClose" aria-label="Close">✕</button>
+        </div>
+        <div id="fbEdit" hidden>
+          <p class="fbName" id="fbName"></p>
+          <p class="settingsNote" id="fbMeta"></p>
+          <div class="fbChips" id="fbChips"></div>
+          <textarea class="fbNote" id="fbNoteInput" rows="4" placeholder="Notes: what's wrong, what's good, which track…" aria-label="Notes about this station"></textarea>
+          <div class="syncBtns">
+            <button class="pillBtn quiet" id="fbAddTrack" type="button" hidden>Add current track to note</button>
+            <button class="pillBtn" id="fbHideBtn" type="button">Hide this station</button>
+            <button class="pillBtn quiet" id="fbToList" type="button">All feedback</button>
+          </div>
+          <p class="settingsNote">Saved on this device as you type. Hidden stations disappear from the lists and from skip and shuffle; unhide them from All feedback.</p>
+        </div>
+        <div id="fbListView" hidden>
+          <p class="settingsNote likesEmpty" id="fbEmpty">Nothing yet. Tap "Note or hide this station" under the player while a station is selected.</p>
+          <ul class="likesList" id="fbList"></ul>
+          <div class="syncBtns" id="fbExportBtns">
+            <button class="pillBtn" id="fbCopy" type="button">Copy all feedback</button>
+            <button class="pillBtn quiet" id="fbShare" type="button">Share…</button>
+            <button class="pillBtn quiet" id="fbClearAll" type="button">Clear all</button>
+          </div>
+          <textarea class="fbExport" id="fbExport" readonly hidden aria-label="Feedback text to copy"></textarea>
+          <p class="settingsNote" id="fbNote2">Copy it and paste it into the chat so changes can be made (removing dead stations, fixing the ones that buffer).</p>
+        </div>
       </div>
     </div>
 
@@ -920,6 +980,7 @@
               <button class="skipBtn" id="nextBtn" disabled aria-label="Next channel"></button>
             </div>
             <p class="status" id="status"></p>
+            <button class="pillBtn quiet feedbackLaunch" id="feedbackBtn" type="button" disabled>Note or hide this station</button>
           </div>
         </div>
       </div>
@@ -2160,8 +2221,20 @@
     updateScrubberPosition();
   });
 
+  // ---------- Station feedback: hide a station, or leave notes about how it's working ----------
+  // Kept on this device (localStorage), keyed by network + name so it survives re-ordering. A hidden
+  // station is left out of the lists, skip buttons and shuffle; notes are only for the list/export.
+  const FEEDBACK_KEY = 'dial-feedback';
+  const FEEDBACK_TAGS = ['Works great', "Won't play", 'Keeps buffering', 'Cuts out', 'Has ads', 'Wrong audio', 'No song titles', 'Too quiet'];
+  let feedback = {};
+  try{ feedback = JSON.parse(localStorage.getItem(FEEDBACK_KEY) || '{}') || {}; } catch(e){ feedback = {}; }
+  function saveFeedback(){ try{ localStorage.setItem(FEEDBACK_KEY, JSON.stringify(feedback)); } catch(e){} }
+  function stationKey(s){ return s.network + '|' + s.name; }
+  function fbOf(s){ return feedback[stationKey(s)] || null; }
+  function isHidden(s){ const f = fbOf(s); return !!(f && f.hidden); }
+
   function networkLabel(id){ return networks.find(n => n.id === id).label; }
-  function currentGroup(){ return stations.filter(s => s.network === activeNetwork); }
+  function currentGroup(){ return stations.filter(s => s.network === activeNetwork && !isHidden(s)); }
   function indexWithinGroup(){
     if(currentIndex === null) return -1;
     return currentGroup().findIndex(s => stations.indexOf(s) === currentIndex);
@@ -2224,7 +2297,9 @@
   const SONG_POOLS = ['modernPiano', 'pianoClassical', 'ghibli'];
   function hasStaticTitle(s){ return !!s && (!!s.pool || !!s.titled || TITLED_NETWORKS.includes(s.network)); }
   function showStaticTitle(s){ showTrackCard(s.name, s.genre, null, null); }
+  let lastPoolTrackName = '';
   function showPoolTrack(s, track){
+    lastPoolTrackName = track.name;
     const parts = track.name.split(' \u2014 ');   // "Artist — Title"
     if(!SONG_POOLS.includes(s.pool) || parts.length < 2){ showTrackCard(track.name, s.name, null, null); return; }
     const artist = parts[0], title = parts.slice(1).join(' \u2014 ');
@@ -2237,6 +2312,7 @@
     stationName.textContent = s.name;
     stationSub.textContent = networkLabel(s.network) + ' · ' + s.genre;
     playBtn.disabled = false;
+    document.getElementById('feedbackBtn').disabled = false;
     if(hasNowSource(s)){ hideTrackCard('Waiting for song info\u2026'); }
     else if(s.pool){ hideTrackCard('Loading\u2026'); }   // playCurrent fills in the track it picks
     else if(hasStaticTitle(s)){ showStaticTitle(s); }
@@ -2415,9 +2491,10 @@
   function shuffleChannel(){
     if(stations.length <= 1) return;
     let idx;
+    if(stations.every(isHidden)) return;
     do {
       idx = Math.floor(Math.random() * stations.length);
-    } while(idx === currentIndex);
+    } while(idx === currentIndex || isHidden(stations[idx]));
     selectStation(idx);
   }
 
@@ -3432,6 +3509,167 @@
   prevBtn.addEventListener('click', () => stepStation(-1));
   nextBtn.addEventListener('click', () => stepStation(1));
   shuffleBtn.addEventListener('click', shuffleChannel);
+
+  // ---------- Station feedback panel ----------
+  const fbOverlay = document.getElementById('feedbackOverlay');
+  const fbEditEl = document.getElementById('fbEdit');
+  const fbListViewEl = document.getElementById('fbListView');
+  const fbTitleEl = document.getElementById('fbTitle');
+  const fbNoteInput = document.getElementById('fbNoteInput');
+  const fbHideBtn = document.getElementById('fbHideBtn');
+  const fbAddTrack = document.getElementById('fbAddTrack');
+  const fbExportEl = document.getElementById('fbExport');
+  let fbStation = null;   // the station being edited
+
+  function fbEnsure(s){
+    const k = stationKey(s);
+    if(!feedback[k]) feedback[k] = { tags: [], note: '', hidden: false, at: Date.now() };
+    return feedback[k];
+  }
+  function fbTidy(s){   // drop an entry that has nothing left in it
+    const k = stationKey(s), f = feedback[k];
+    if(f && !f.hidden && !f.note && !(f.tags && f.tags.length)) delete feedback[k];
+  }
+  function fbSave(s){ const f = feedback[stationKey(s)]; if(f) f.at = Date.now(); fbTidy(s); saveFeedback(); }
+
+  function fbShow(view){
+    fbEditEl.hidden = view !== 'edit';
+    fbListViewEl.hidden = view !== 'list';
+    fbTitleEl.textContent = view === 'edit' ? 'Station feedback' : 'All station feedback';
+    fbOverlay.classList.add('open');
+  }
+  function closeFeedback(){ fbOverlay.classList.remove('open'); }
+
+  function openFeedbackEditor(s){
+    fbStation = s;
+    document.getElementById('fbName').textContent = s.name;
+    document.getElementById('fbMeta').textContent = networkLabel(s.network) + ' · ' + s.genre;
+    renderFbEditor();
+    fbShow('edit');
+  }
+  function renderFbEditor(){
+    const s = fbStation, f = fbOf(s) || { tags: [], note: '', hidden: false };
+    const chips = document.getElementById('fbChips');
+    chips.innerHTML = '';
+    FEEDBACK_TAGS.forEach(tag => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'fbChip' + (f.tags.includes(tag) ? ' on' : ''); b.textContent = tag;
+      b.setAttribute('aria-pressed', f.tags.includes(tag) ? 'true' : 'false');
+      b.addEventListener('click', () => {
+        const e = fbEnsure(s), i = e.tags.indexOf(tag);
+        if(i === -1) e.tags.push(tag); else e.tags.splice(i, 1);
+        fbSave(s); renderFbEditor();
+      });
+      chips.appendChild(b);
+    });
+    fbNoteInput.value = f.note || '';
+    fbHideBtn.textContent = f.hidden ? 'Unhide this station' : 'Hide this station';
+    fbAddTrack.hidden = !(s.pool && currentIndex !== null && stations[currentIndex] === s && lastPoolTrackName);
+  }
+  fbNoteInput.addEventListener('input', () => {
+    if(!fbStation) return;
+    fbEnsure(fbStation).note = fbNoteInput.value;
+    fbSave(fbStation);
+  });
+  fbAddTrack.addEventListener('click', () => {
+    if(!fbStation) return;
+    const line = 'Track: ' + lastPoolTrackName;
+    fbNoteInput.value = (fbNoteInput.value ? fbNoteInput.value.replace(/\s*$/, '') + '\n' : '') + line + ' — ';
+    fbNoteInput.dispatchEvent(new Event('input'));
+    fbNoteInput.focus();
+  });
+  function setHidden(s, hide){
+    if(hide){ fbEnsure(s).hidden = true; } else if(fbOf(s)){ feedback[stationKey(s)].hidden = false; }
+    fbSave(s);
+    if(hide && currentIndex !== null && stations[currentIndex] === s){
+      // It is the one playing: stop it, since it will no longer be in the list to stop from.
+      userWantsPlaying = false; clearInterrupted(); clearRecoveryTimers(); audio.pause();
+      statusEl.textContent = 'Station hidden. Unhide it from the flag icon at the top.';
+    }
+    renderPresetList(); updateSkipButtons();
+  }
+  fbHideBtn.addEventListener('click', () => {
+    if(!fbStation) return;
+    setHidden(fbStation, !isHidden(fbStation));
+    renderFbEditor();
+  });
+
+  function fbEntries(){
+    return Object.keys(feedback).map(k => {
+      const [network, ...rest] = k.split('|'), name = rest.join('|');
+      const st = stations.find(x => x.network === network && x.name === name) || null;
+      return { key: k, station: st, network, name, f: feedback[k] };
+    }).sort((a, b) => (b.f.hidden - a.f.hidden) || (b.f.at - a.f.at));
+  }
+  function fbDescribe(e){
+    const bits = [];
+    if(e.f.tags && e.f.tags.length) bits.push('[' + e.f.tags.join('; ') + ']');
+    if(e.f.note) bits.push(e.f.note.replace(/\s*\n\s*/g, ' / '));
+    return bits.join(' ');
+  }
+  function buildFeedbackText(){
+    const es = fbEntries();
+    const label = e => e.name + ' (' + (networks.find(n => n.id === e.network) || { label: e.network }).label + ')';
+    const hidden = es.filter(e => e.f.hidden), rest = es.filter(e => !e.f.hidden);
+    let out = 'Dial station feedback (' + es.length + ' station' + (es.length === 1 ? '' : 's') + ')\n';
+    if(hidden.length){ out += '\nHIDDEN (remove or fix):\n' + hidden.map(e => '- ' + label(e) + (fbDescribe(e) ? ' ' + fbDescribe(e) : '')).join('\n') + '\n'; }
+    if(rest.length){ out += '\nNOTES:\n' + rest.map(e => '- ' + label(e) + (fbDescribe(e) ? ': ' + fbDescribe(e) : '')).join('\n') + '\n'; }
+    return out;
+  }
+  function renderFbList(){
+    const es = fbEntries(), ul = document.getElementById('fbList');
+    ul.innerHTML = '';
+    document.getElementById('fbEmpty').hidden = es.length > 0;
+    document.getElementById('fbExportBtns').hidden = es.length === 0;
+    fbExportEl.hidden = true;
+    es.forEach(e => {
+      const li = document.createElement('li'); li.className = 'fbItem';
+      const head = document.createElement('div'); head.className = 'likeHead';
+      const main = document.createElement('div'); main.className = 'likeMain';
+      const t = document.createElement('p'); t.className = 'likeTitle'; t.textContent = e.name;
+      const m = document.createElement('p'); m.className = 'likeMeta';
+      m.textContent = (networks.find(n => n.id === e.network) || { label: e.network }).label + (e.station ? '' : ' · no longer in the list');
+      main.append(t, m);
+      if(e.f.hidden){ const b = document.createElement('span'); b.className = 'fbBadge'; b.textContent = 'Hidden'; main.insertBefore(b, t); }
+      head.appendChild(main);
+      const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'pillBtn quiet'; edit.textContent = 'Edit';
+      edit.disabled = !e.station;
+      edit.addEventListener('click', () => openFeedbackEditor(e.station));
+      head.appendChild(edit);
+      if(e.f.hidden && e.station){
+        const un = document.createElement('button'); un.type = 'button'; un.className = 'pillBtn'; un.textContent = 'Unhide';
+        un.addEventListener('click', () => { setHidden(e.station, false); renderFbList(); });
+        head.appendChild(un);
+      }
+      li.appendChild(head);
+      const d = fbDescribe(e);
+      if(d){ const p = document.createElement('p'); p.className = 'fbText'; p.textContent = d; li.appendChild(p); }
+      ul.appendChild(li);
+    });
+  }
+  function openFeedbackList(){ renderFbList(); fbShow('list'); }
+
+  async function fbCopy(){
+    const text = buildFeedbackText();
+    try{ await navigator.clipboard.writeText(text); document.getElementById('fbNote2').textContent = 'Copied. Paste it into the chat.'; return; } catch(e){}
+    fbExportEl.value = text; fbExportEl.hidden = false; fbExportEl.focus(); fbExportEl.select();
+    document.getElementById('fbNote2').textContent = "Couldn't copy automatically. Select all in the box below and copy it.";
+  }
+  document.getElementById('fbCopy').addEventListener('click', fbCopy);
+  document.getElementById('fbShare').addEventListener('click', async () => {
+    const text = buildFeedbackText();
+    if(navigator.share){ try{ await navigator.share({ title: 'Dial station feedback', text }); return; } catch(e){ if(e && e.name === 'AbortError') return; } }
+    fbCopy();
+  });
+  document.getElementById('fbClearAll').addEventListener('click', () => {
+    if(!confirm('Clear all station feedback and unhide every station?')) return;
+    feedback = {}; saveFeedback(); renderPresetList(); updateSkipButtons(); renderFbList();
+  });
+  document.getElementById('fbToList').addEventListener('click', openFeedbackList);
+  document.getElementById('feedbackListBtn').addEventListener('click', openFeedbackList);
+  document.getElementById('feedbackBtn').addEventListener('click', () => { if(currentIndex !== null) openFeedbackEditor(stations[currentIndex]); });
+  document.getElementById('feedbackClose').addEventListener('click', closeFeedback);
+  fbOverlay.addEventListener('click', (e) => { if(e.target === fbOverlay) closeFeedback(); });
 
   // ---------- Restarting after a system interruption (timer, alarm, call) ----------
   // iOS pauses the page's audio when a timer or alarm goes off and does not always give it back when
