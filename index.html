@@ -1944,6 +1944,12 @@
         gainNode = graphCtx.createGain();
         gainNode.gain.value = fadeLevel * stationTrim();
         gainNode.connect(graphCtx.destination);
+        // iOS puts this context into 'interrupted' when a timer, alarm or call takes over the audio, and it
+        // stays silent until resume() is called — so the page has to notice and resume it.
+        graphCtx.onstatechange = () => {
+          if(graphCtx.state === 'interrupted') markInterrupted();
+          else resumeAfterInterruption();
+        };
         // Keep playing with the ringer switch on and in the background, like a plain <audio>.
         if(navigator.audioSession){ try{ navigator.audioSession.type = 'playback'; } catch(e){} }
       }
@@ -2243,6 +2249,7 @@
   function playCurrent(){
     if(currentIndex === null) return;
     userWantsPlaying = true;
+    clearInterrupted();
     reconnectAttempts = 0;
     clearRecoveryTimers();
     fading = false;
@@ -3387,6 +3394,9 @@
     liveIndicator.classList.remove('on');
     if('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
     stopNowPlayingPolling();
+    // A pause that arrives while the system says the audio session is interrupted (timer, alarm, call,
+    // Siri) is an interruption, not the user and not a route change — remember it so we can restart.
+    if(systemInterrupted()) markInterrupted();
     if(audio.ended){
       // Finished on its own — a finite track reaching its end, not an interruption.
       // Loop-flagged tracks restart themselves earlier via the timeupdate fade above;
@@ -3407,9 +3417,13 @@
     if(audio.paused){
       userWantsPlaying = true;
       reconnectAttempts = 0;
+      clearInterrupted();
+      // After an interruption iOS leaves the audio graph suspended; a tap on play is the cue to wake it.
+      if(graphCtx && graphEl === audio && graphCtx.state !== 'running') graphCtx.resume().catch(() => {});
       audio.play().catch(() => {});
     } else {
       userWantsPlaying = false;
+      clearInterrupted();
       clearRecoveryTimers();
       audio.pause();
     }
@@ -3419,14 +3433,67 @@
   nextBtn.addEventListener('click', () => stepStation(1));
   shuffleBtn.addEventListener('click', shuffleChannel);
 
+  // ---------- Restarting after a system interruption (timer, alarm, call) ----------
+  // iOS pauses the page's audio when a timer or alarm goes off and does not always give it back when
+  // that is dealt with. We restart only if (a) the user had it playing, (b) the system said the audio
+  // session was interrupted (so unplugging headphones or a Bluetooth drop, which are plain pauses, still
+  // wait for a tap on play — see the pause handler), and (c) it was recent. A tap on pause clears it.
+  const RESUME_WINDOW_MS = 30 * 60 * 1000;
+  let interruptedWhilePlaying = false;
+  let interruptedAt = 0;
+  let resumingAfterInterruption = false;
+  function systemInterrupted(){
+    return (navigator.audioSession && navigator.audioSession.state === 'interrupted')
+      || (graphCtx && graphCtx.state === 'interrupted');
+  }
+  function markInterrupted(){
+    if(!userWantsPlaying || currentIndex === null) return;
+    interruptedWhilePlaying = true;
+    interruptedAt = Date.now();
+  }
+  function clearInterrupted(){ interruptedWhilePlaying = false; }
+  async function resumeAfterInterruption(){
+    if(!interruptedWhilePlaying || resumingAfterInterruption) return;
+    if(!userWantsPlaying || currentIndex === null){ clearInterrupted(); return; }
+    if(Date.now() - interruptedAt > RESUME_WINDOW_MS){ clearInterrupted(); return; }
+    if(systemInterrupted()) return;               // still ringing — wait for it to end
+    resumingAfterInterruption = true;
+    try{
+      if(graphCtx && graphEl === audio && graphCtx.state !== 'running') await graphCtx.resume();
+      if(audio.paused){
+        // A talk or track carries on where it stopped; a live stream's buffer is stale, so reconnect.
+        if(isFinite(audio.duration) && audio.duration > 0){ await audio.play(); }
+        else { reconnectAttempts = 0; attemptReconnect(); }
+      }
+      clearInterrupted();
+    } catch(e){
+      // Not allowed to play right now (page in the background): keep the flag, try again when the
+      // page comes back to the front or the lock-screen play button is used.
+    } finally {
+      resumingAfterInterruption = false;
+    }
+  }
+  if(navigator.audioSession && typeof navigator.audioSession.addEventListener === 'function'){
+    navigator.audioSession.addEventListener('statechange', () => {
+      if(navigator.audioSession.state === 'interrupted') markInterrupted();
+      else resumeAfterInterruption();
+    });
+  }
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) resumeAfterInterruption(); });
+  window.addEventListener('pageshow', resumeAfterInterruption);
+  window.addEventListener('focus', resumeAfterInterruption);
+
   if('mediaSession' in navigator){
     navigator.mediaSession.setActionHandler('play', () => {
       userWantsPlaying = true;
       reconnectAttempts = 0;
+      if(graphCtx && graphEl === audio && graphCtx.state !== 'running') graphCtx.resume().catch(() => {});
+      clearInterrupted();
       audio.play().catch(() => {});
     });
     navigator.mediaSession.setActionHandler('pause', () => {
       userWantsPlaying = false;
+      clearInterrupted();
       clearRecoveryTimers();
       audio.pause();
     });
