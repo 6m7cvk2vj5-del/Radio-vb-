@@ -1450,7 +1450,19 @@
     ],
   };
 
+  // Merged shuffles: one station draws from several of the pools above, picking a pool by weight first
+  // (so a 118-track compilation can't drown out the 31 Einaudi tracks), then a track within it.
+  const poolGroups = {
+    modernPiano: [['einaudi', 3], ['neoCollections', 3], ['pianoNeo', 2], ['pianoTorley', 1], ['tonyAnderson', 1]],
+    ghibli:      [['ghibliPiano', 2], ['ghibliOst', 1]],
+  };
   function pickPoolTrack(poolName){
+    const groups = poolGroups[poolName];
+    if(groups){
+      let r = Math.random() * groups.reduce((n, g) => n + g[1], 0);
+      for(const g of groups){ r -= g[1]; if(r < 0){ poolName = g[0]; break; } }
+      if(poolGroups[poolName]) poolName = groups[0][0];
+    }
     const list = pools[poolName];
     return list[Math.floor(Math.random() * list.length)];
   }
@@ -1571,20 +1583,16 @@
     // its own checks passed). Not test-played from the sandbox, so if one is dead, remove it.
     { network:'piano', name:'Great Piano Concerts', genre:'Piano concertos · uplifting', url:'https://stream.epic-piano.com/great-piano-concerts?ref=radiobrowser', kbps:192 },
     // Shuffles of licensed / public-domain piano from archive.org — see `pools` above.
-    { network:'piano', name:'Neo-Classical Piano (Shuffle)', genre:'Zabriskie · Kai Engel — Einaudi-style', pool:'pianoNeo' },
-    { network:'piano', name:'Torley Solo Piano (Shuffle)',   genre:'Improvised modern solo piano', pool:'pianoTorley' },
+    // One merged shuffle each (fewer presets to choose from) — see `poolGroups` above for the mix.
+    { network:'piano', name:'Modern Piano (Shuffle)', genre:'Einaudi · Richter · Frahm · Zabriskie · Torley · Tony Anderson', pool:'modernPiano' },
+    { network:'piano', name:'Ghibli (Shuffle)',       genre:'Ghibli piano + Hisaishi soundtracks', pool:'ghibli' },
     { network:'piano', name:'Classical Piano (Shuffle)',     genre:'Goldberg · Chopin nocturnes · Bach preludes', pool:'pianoClassical' },
     // Studio Ghibli / Joe Hisaishi piano (unlicensed archive.org uploads) — see `pools` above. The two
     // long mixes are single continuous files (5.4 h and 6.9 h, M4A at ~129 kbps), seekable like a talk.
-    { network:'piano', name:'Ghibli Piano (Shuffle)',      genre:'Spirited Away, Totoro, Howl, Kiki… piano', pool:'ghibliPiano' },
-    { network:'piano', name:'Hisaishi Soundtracks (Shuffle)', genre:'Spirited Away · Howl · Kiki · Totoro (orchestral + piano)', pool:'ghibliOst' },
     { network:'piano', name:'Ghibli Piano Mix (5 h)',      genre:'Continuous Ghibli piano mix', titled:true, url:'https://archive.org/download/ghibli-piano-music/Ghibli%20Piano%20Music.m4a', kbps:129 },
     { network:'piano', name:'Relaxing Ghibli Piano (7 h)', genre:'Continuous Ghibli piano mix', titled:true, url:'https://archive.org/download/ghibli-relaxing-ghibli-piano-music/Ghibli%20Relaxing%20Ghibli%20Piano%20Music.m4a', kbps:129 },
     // Unofficial Einaudi-style / Tony Anderson piano (archive.org uploads) — shuffles use `pools` above; the
     // three below are single long files (titled, so the card shows the name; seekable like a talk).
-    { network:'piano', name:'Einaudi (Shuffle)',                genre:'Summer Portraits · Underwater · Paterlini', pool:'einaudi' },
-    { network:'piano', name:'Neo-Classical Collections (Shuffle)', genre:'Richter · Frahm · Hania Rani · Arnalds…', pool:'neoCollections' },
-    { network:'piano', name:'Tony Anderson (Shuffle)',          genre:'Butterflies + Tony Anderson Music', pool:'tonyAnderson' },
     { network:'piano', name:'Einaudi Live 2019 (71 min)',       genre:'Concert recording', titled:true, url:'https://archive.org/download/ludovico-einaudi-songs-extra/Ludovico%20Einaudi%20-%20Einaudi%20Live-2019.mp3', kbps:192 },
     { network:'piano', name:'Einaudi in Bilbao 2013 (1 h 53)',  genre:'Concert recording', titled:true, url:'https://archive.org/download/ConciertoLudovicoEinaudiTeatroArriagaBilbao20313/Concierto%20Ludovico%20Einaudi%20-%20Teatro%20Arriaga%2C%20Bilbao%20-%2020_3_13.mp3', kbps:128 },
     { network:'piano', name:'Contemporary Piano Mix (44 min)',  genre:'Continuous modern piano mix', titled:true, url:'https://archive.org/download/the-best-contemporary-piano-music-mix/Contemporary%20Piano%2015.mp3', kbps:320 },
@@ -1706,6 +1714,7 @@
                                   // lets us tell "you tapped pause" apart from
                                   // "something interrupted it" so we know when to auto-retry
   let reconnectAttempts = 0;
+  let poolSkips = 0;        // dead pool tracks skipped since audio last played healthily
   let reconnectTimer = null;
   let waitingTimer = null; // escalates a stuck "Buffering…" (no stalled/error fired) into a reconnect
   let currentPlayUrl = null; // the exact URL actually loaded — needed for pool stations, which have no s.url
@@ -1911,7 +1920,7 @@
       audio.volume = v;
     }
   }
-  function setFadeLevel(l){ fadeLevel = l; applyVolume(); }
+  function setFadeLevel(l){ fadeLevel = Math.max(0, Math.min(1, l)); applyVolume(); }
 
   const levelNote = document.getElementById('levelNote');
   const LEVEL_NOTE = levelNote.textContent;
@@ -2206,7 +2215,7 @@
   // lock screen kept the station name). Archive.org files carry no ICY titles, so there is nothing to
   // ask the relay for.
   const TITLED_NETWORKS = ['slaa', 'ragir', 'meditate'];
-  const SONG_POOLS = ['pianoNeo', 'pianoTorley', 'pianoClassical', 'ghibliPiano', 'ghibliOst', 'einaudi', 'neoCollections', 'tonyAnderson'];
+  const SONG_POOLS = ['modernPiano', 'pianoClassical', 'ghibli'];
   function hasStaticTitle(s){ return !!s && (!!s.pool || !!s.titled || TITLED_NETWORKS.includes(s.network)); }
   function showStaticTitle(s){ showTrackCard(s.name, s.genre, null, null); }
   function showPoolTrack(s, track){
@@ -2274,6 +2283,15 @@
       return;
     }
     reconnectAttempts++;
+    // A pool station has other tracks: after a few failed tries on one dead file, move on to another
+    // (a few times at most, so a dead connection doesn't cycle through the whole pool forever).
+    const poolSt = stations[currentIndex];
+    if(poolSt.pool && reconnectAttempts >= 3 && poolSkips < 5){
+      poolSkips++;
+      reconnectAttempts = 0;
+      advancePool(poolSt, currentPlayUrl);
+      return;
+    }
     statusEl.textContent = 'Reconnecting… ' + debugTag();
     // Force a genuinely fresh connection — a dropped live stream can't just "resume,"
     // it has to reconnect at the current live edge, so we bust any stale cached request.
@@ -2308,10 +2326,15 @@
     markProgress();
   }
 
+  // Only one fade runs at a time: starting a new one cancels the old (its callback never runs), so a
+  // track ending while its fade-out is still going can't leave two fades fighting over the volume.
+  let fadeRunId = 0;
   function fadeVolumeTo(target, seconds, onComplete){
+    const myRun = ++fadeRunId;
     const start = fadeLevel;
     const startTime = performance.now();
     function step(now){
+      if(myRun !== fadeRunId) return;
       const t = Math.min(1, (now - startTime) / (seconds * 1000));
       setFadeLevel(start + (target - start) * t);
       if(t < 1){ requestAnimationFrame(step); }
@@ -2330,21 +2353,47 @@
     const remaining = audio.duration - audio.currentTime;
     if(remaining <= FADE_SECONDS && remaining > 0){
       fading = true;
+      const endingUrl = currentPlayUrl;
       fadeVolumeTo(0, remaining, () => {
         if(s.pool){
-          const track = pickPoolTrack(s.pool);
-          audio.src = track.url;
-          stationSub.textContent = networkLabel(s.network) + ' · Now: ' + track.name;
-          showPoolTrack(s, track);
-          resetScrubber();
-        } else {
-          audio.currentTime = 0;
+          setFadeLevel(0);
+          advancePool(s, endingUrl);
+          return;
         }
+        audio.currentTime = 0;
         setFadeLevel(0);
         audio.play().catch(() => {});
         fadeVolumeTo(1, FADE_SECONDS, () => { fading = false; });
       });
     }
+  });
+
+  // Move a pool station on to its next track. Called when the fade-out finishes AND when the track
+  // actually ends: the fade runs on requestAnimationFrame, which phones stop running while the screen
+  // is locked or the page is in the background, so on its own a shuffle just stopped after every track.
+  // `endedUrl` is the track that finished; whichever caller gets here first wins, the other is a no-op.
+  function advancePool(s, endedUrl){
+    if(currentIndex === null || stations[currentIndex] !== s || !s.pool || currentPlayUrl !== endedUrl) return;
+    const track = pickPoolTrack(s.pool);
+    currentPlayUrl = track.url;
+    currentKbps = currentStreamKbps(s, track);
+    updateDataUsageDisplay();
+    prepareAudioElement(track.url);
+    audio.src = track.url;
+    stationSub.textContent = networkLabel(s.network) + ' · Now: ' + track.name;
+    showPoolTrack(s, track);
+    resetScrubber();
+    if(fadeLevel < 1 && document.visibilityState === 'visible'){
+      fadeVolumeTo(1, FADE_SECONDS, () => { fading = false; });
+    } else {
+      setFadeLevel(1);
+      fading = false;
+    }
+    audio.play().catch(() => {});
+  }
+  audio.addEventListener('ended', () => {
+    const s = currentIndex !== null ? stations[currentIndex] : null;
+    if(s && s.pool && userWantsPlaying) advancePool(s, currentPlayUrl);
   });
 
   function stepStation(delta){
@@ -3282,7 +3331,7 @@
     // every time — resetting the budget here would loop buffer→reconnect forever. Only
     // forgive earlier failures once audio has actually kept running for a while.
     clearTimeout(healthyTimer);
-    healthyTimer = setTimeout(() => { reconnectAttempts = 0; }, HEALTHY_PLAY_MS);
+    healthyTimer = setTimeout(() => { reconnectAttempts = 0; poolSkips = 0; }, HEALTHY_PLAY_MS);
     clearRecoveryTimers();
     armHistory();
     if(currentIndex !== null){
