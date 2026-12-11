@@ -1374,8 +1374,8 @@
     // long mixes are single continuous files (5.4 h and 6.9 h, M4A at ~129 kbps), seekable like a talk.
     { network:'piano', name:'Ghibli Piano (Shuffle)',      genre:'Spirited Away, Totoro, Howl, Kiki… piano', pool:'ghibliPiano' },
     { network:'piano', name:'Hisaishi Soundtracks (Shuffle)', genre:'Spirited Away · Howl · Kiki · Totoro (orchestral + piano)', pool:'ghibliOst' },
-    { network:'piano', name:'Ghibli Piano Mix (5 h)',      genre:'Continuous Ghibli piano mix', url:'https://archive.org/download/ghibli-piano-music/Ghibli%20Piano%20Music.m4a', kbps:129 },
-    { network:'piano', name:'Relaxing Ghibli Piano (7 h)', genre:'Continuous Ghibli piano mix', url:'https://archive.org/download/ghibli-relaxing-ghibli-piano-music/Ghibli%20Relaxing%20Ghibli%20Piano%20Music.m4a', kbps:129 },
+    { network:'piano', name:'Ghibli Piano Mix (5 h)',      genre:'Continuous Ghibli piano mix', titled:true, url:'https://archive.org/download/ghibli-piano-music/Ghibli%20Piano%20Music.m4a', kbps:129 },
+    { network:'piano', name:'Relaxing Ghibli Piano (7 h)', genre:'Continuous Ghibli piano mix', titled:true, url:'https://archive.org/download/ghibli-relaxing-ghibli-piano-music/Ghibli%20Relaxing%20Ghibli%20Piano%20Music.m4a', kbps:129 },
     { network:'piano', name:'Piano New Classics',   genre:'Modern piano · Einaudi-style (Klassik Radio)', url:'https://stream.klassikradio.de/pianonewclassics/mp3-192/radiode/', kbps:192 },
     { network:'piano', name:'Whisperings Solo Piano', genre:'Solo piano · gentle', url:'https://pianosolo.streamguys1.com/pianosolo48.aac', kbps:48 },
 
@@ -1988,13 +1988,32 @@
     });
   }
 
+  // Stations with no live song feed still have something to show on the song card: a talk or a
+  // single recording shows its own title, and a pool station shows the track it just picked (that
+  // used to reach only the small subtitle line, so the card said "Song info not available" and the
+  // lock screen kept the station name). Archive.org files carry no ICY titles, so there is nothing to
+  // ask the relay for.
+  const TITLED_NETWORKS = ['slaa', 'ragir', 'meditate'];
+  const SONG_POOLS = ['pianoNeo', 'pianoTorley', 'pianoClassical', 'ghibliPiano', 'ghibliOst'];
+  function hasStaticTitle(s){ return !!s && (!!s.pool || !!s.titled || TITLED_NETWORKS.includes(s.network)); }
+  function showStaticTitle(s){ showTrackCard(s.name, s.genre, null, null); }
+  function showPoolTrack(s, track){
+    const parts = track.name.split(' \u2014 ');   // "Artist — Title"
+    if(!SONG_POOLS.includes(s.pool) || parts.length < 2){ showTrackCard(track.name, s.name, null, null); return; }
+    const artist = parts[0], title = parts.slice(1).join(' \u2014 ');
+    showTrackCard(title, artist, null, artist.split(' \u00b7 ')[0] + ' ' + title);
+  }
+
   function selectStation(i){
     currentIndex = i;
     const s = stations[i];
     stationName.textContent = s.name;
     stationSub.textContent = networkLabel(s.network) + ' · ' + s.genre;
     playBtn.disabled = false;
-    hideTrackCard(hasNowSource(s) ? 'Waiting for song info\u2026' : 'Song info not available');
+    if(hasNowSource(s)){ hideTrackCard('Waiting for song info\u2026'); }
+    else if(s.pool){ hideTrackCard('Loading\u2026'); }   // playCurrent fills in the track it picks
+    else if(hasStaticTitle(s)){ showStaticTitle(s); }
+    else { hideTrackCard('Song info not available'); }
     if(activeNetwork !== s.network){ selectNetwork(s.network); }
     else { renderPresetList(); updateSkipButtons(); }
     playCurrent();
@@ -2015,6 +2034,7 @@
       track = pickPoolTrack(s.pool);
       playUrl = track.url;
       stationSub.textContent = networkLabel(s.network) + ' · Now: ' + track.name;
+      showPoolTrack(s, track);
     } else if(dataSaverOn && s.lowUrl){
       playUrl = s.lowUrl;
     }
@@ -2103,6 +2123,7 @@
           const track = pickPoolTrack(s.pool);
           audio.src = track.url;
           stationSub.textContent = networkLabel(s.network) + ' · Now: ' + track.name;
+          showPoolTrack(s, track);
           resetScrubber();
         } else {
           audio.currentTime = 0;
@@ -3091,7 +3112,7 @@
     updatePlayIcon(false);
     liveIndicator.classList.remove('on');
     stopNowPlayingPolling();
-    hideTrackCard('Song info unavailable');
+    if(!hasStaticTitle(stations[currentIndex])) hideTrackCard('Song info unavailable');
     if(userWantsPlaying){
       attemptReconnect();
     } else {
