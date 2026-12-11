@@ -2428,12 +2428,22 @@
 
   // For short finite clips flagged `loop: true` — fades out near the end, jumps back
   // to the start, and fades back in, instead of either an abrupt hard cut or just stopping.
+  // On a locked or backgrounded phone (and on iOS in general, where the fade can't be heard anyway) the
+  // next track is started a moment BEFORE this one ends, while audio is still playing and the page is
+  // certainly running. Waiting for 'ended' means the audio has already stopped, and iOS may have frozen
+  // the page by then, which left shuffles stuck at the end of a song. 'ended' stays as the fallback.
+  const PRE_SWITCH_SECONDS = 1.2;
   audio.addEventListener('timeupdate', () => {
-    if(currentIndex === null || fading) return;
+    if(currentIndex === null) return;
     const s = stations[currentIndex];
     if(!s || (!s.loop && !s.pool)) return;
     if(!isFinite(audio.duration) || audio.duration <= 0) return;
     const remaining = audio.duration - audio.currentTime;
+    if(s.pool && (document.hidden || !volSupported)){
+      if(remaining <= PRE_SWITCH_SECONDS && remaining > 0) advancePool(s, currentPlayUrl);
+      return;
+    }
+    if(fading) return;
     if(remaining <= FADE_SECONDS && remaining > 0){
       fading = true;
       const endingUrl = currentPlayUrl;
@@ -2472,7 +2482,15 @@
       setFadeLevel(1);
       fading = false;
     }
-    audio.play().catch(() => {});
+    // If the new track never starts, the connect watchdog reconnects it (and after a few tries skips to
+    // another track). A refused play() used to be swallowed, leaving the shuffle silently stuck.
+    reconnectAttempts = 0;
+    armConnectWatchdog();
+    markProgress();
+    audio.play().catch(err => {
+      if(err && err.name === 'AbortError') return;   // superseded by another load, not a failure
+      statusEl.textContent = "Couldn't start the next track (" + ((err && err.name) || 'error') + ") — tap play";
+    });
   }
   audio.addEventListener('ended', () => {
     const s = currentIndex !== null ? stations[currentIndex] : null;
