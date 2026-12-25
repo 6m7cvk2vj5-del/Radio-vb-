@@ -1002,6 +1002,7 @@
     { id: 'fip',  label: 'FIP',            place: 'Paris' },
     { id: 'rp',   label: 'Radio Paradise', place: 'California' },
     { id: 'soma', label: 'SomaFM',         place: 'San Francisco' },
+    { id: 'holiday', label: 'Holiday',     place: 'SomaFM' },
     { id: 'nts',  label: 'NTS',            place: 'London' },
     { id: 'club', label: 'Club',           place: 'Various' },
     { id: 'deep', label: 'Deep House',     place: 'Various' },
@@ -1684,7 +1685,7 @@
   // measured — the estimate is a guide for data-plan awareness, not a guarantee.
   const NETWORK_DEFAULT_KBPS = {
     fip: 128, rp: 192, soma: 128, nts: 128, club: 128, deep: 192, throwback: 128, trance: 96, piano: 128,
-    cbc: 128, bbc: 96, classical: 128, yoga: 128, meditate: 96, slaa: 96, ragir: 32,
+    cbc: 128, bbc: 96, holiday: 128, classical: 128, yoga: 128, meditate: 96, slaa: 96, ragir: 32,
   };
 
   const stations = [
@@ -1783,6 +1784,14 @@
     // the pattern of the piano one and has NOT been test-played; remove it if it is dead.
     { network:'trance', name:'The Trip',         genre:'Progressive house · trance (SomaFM)', url:'https://ice1.somafm.com/thetrip-128-mp3', kbps:128 },
     { network:'trance', name:'RauteMusik Trance', genre:'Trance (Germany)', url:'https://trance-high.rautemusik.fm/', kbps:192 },
+
+    // Holiday — SomaFM's seasonal Christmas channels (listener-supported, ad-free). SomaFM only runs them
+    // around the holidays, so expect them to go quiet in January.
+    { network:'holiday', name:'Christmas Lounge', genre:'Chilled holiday tracks · lounge', url:'https://ice1.somafm.com/christmas-128-mp3', lowUrl:'https://ice1.somafm.com/christmas-64-aac', lowKbps:64, kbps:128 },
+    { network:'holiday', name:'Christmas Rocks!', genre:'Indie and rock Christmas', url:'https://ice1.somafm.com/xmasrocks-128-mp3', kbps:128 },
+    { network:'holiday', name:'Jolly Ol’ Soul', genre:'Soul Christmas', url:'https://ice1.somafm.com/jollysoul-128-mp3', kbps:128 },
+    { network:'holiday', name:'Department Store Christmas', genre:'Vintage holiday background music', url:'https://ice1.somafm.com/deptstore-128-aac', kbps:128 },
+    { network:'holiday', name:'Xmas in Frisko', genre:'Offbeat and irreverent · not for kids', url:'https://ice1.somafm.com/xmasinfrisko-128-mp3', lowUrl:'https://ice1.somafm.com/xmasinfrisko-32-aac', lowKbps:32, kbps:128 },
 
     // Piano — from YourClassical (Minnesota Public Radio), listener-supported and ad-free
     { network:'piano', name:'Peaceful Piano', genre:'Solo piano',      url:'https://peacefulpiano.stream.publicradio.org/peacefulpiano.aac' },
@@ -1958,7 +1967,7 @@
   // Networks whose streams carry song titles worth asking for. Left out on purpose: FIP (its
   // servers send no titles; the channels with an ID use FIP's own API) and Piano (those streams
   // carry only ad-insertion markers, never titles). Checked with tools/check_relay.py.
-  const ICY_NETWORKS = ['soma', 'nts', 'club', 'deep', 'throwback', 'classical', 'yoga'];
+  const ICY_NETWORKS = ['soma', 'holiday', 'nts', 'club', 'deep', 'throwback', 'classical', 'yoga'];
   function icyEligible(s){
     return !!RELAY_URL && !s.now && !s.pool && ICY_NETWORKS.includes(s.network)
       && /^https:/.test(currentPlayUrl || '') && !isHls(currentPlayUrl);
